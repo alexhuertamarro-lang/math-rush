@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Math Rush</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; width: 100%; overflow: hidden; background: #0f1a2e; }
+    body { display: flex; justify-content: center; align-items: center; }
+
+    #app {
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #2D8BE6 0%, #1E73BE 50%, #1558A6 100%);
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff;
+      pointer-events: none;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .screen.hidden { display: none; }
+
+    #screen-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99;
+      opacity: 0;
+    }
+
+    /* ── Safe area padding for notched phones ── */
+    .safe {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding-top: max(env(safe-area-inset-top), 12px);
+      padding-bottom: max(env(safe-area-inset-bottom), 8px);
+      overflow: hidden;
+    }
+
+    /* ═══════════════════════════════════════════
+       MENU
+    ═══════════════════════════════════════════ */
+    .menu-inner {
+      flex: 1;
+      padding: 0 20px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.85);
+      animation: splashIn 0.45s cubic-bezier(.34,1.56,.64,1) forwards;
+    }
+    @keyframes splashIn { to { opacity: 1; transform: scale(1); } }
+
+    .menu-hero {
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 10px 32px rgba(0,0,0,0.45);
+      margin-bottom: 20px;
+      border-top: 2px solid rgba(255,255,255,0.22);
+    }
+    .menu-hero-inner {
+      background: linear-gradient(175deg, #1565C0, #0D47A1);
+      padding: 28px;
+      text-align: center;
+    }
+    .menu-q { font-family:'Fredoka One',cursive; font-size:26px; color:#CE93D8; margin-bottom:4px; }
+    .menu-title {
+      font-family:'Fredoka One',cursive; font-size:52px; color:#FFD60A; letter-spacing:-1px;
+      text-shadow: 0 4px 14px rgba(255,214,10,0.55);
+    }
+
+    .menu-sub {
+      font-family:'Poppins',sans-serif; font-weight:500; font-size:14px;
+      color:rgba(255,255,255,0.7); text-align:center; margin-bottom:20px;
+    }
+
+    .mode-grid { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+
+    .mode-card {
+      width: calc(50% - 6px);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.38);
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      background: none;
+      transition: transform 0.12s;
+    }
+    .mode-card:active { transform: scale(0.94); }
+    .mode-card-inner {
+      padding: 18px;
+      text-align: center;
+      border-top: 2px solid rgba(255,255,255,0.2);
+    }
+    .mode-icon  { font-size:30px; margin-bottom:6px; display:block; }
+    .mode-label { font-family:'Fredoka One',cursive; font-size:17px; color:#fff; display:block; margin-bottom:2px; text-shadow:0 2px 4px rgba(0,0,0,0.3); }
+    .mode-desc  { font-family:'Poppins',sans-serif; font-weight:500; font-size:11px; color:rgba(255,255,255,0.7); }
+
+    /* ═══════════════════════════════════════════
+       GAME
+    ═══════════════════════════════════════════ */
+    .game-container { flex:1; padding:4px 16px 12px; display:flex; flex-direction:column; overflow:hidden; }
+
+    .top-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .back-btn {
+      font-family:'Poppins',sans-serif; font-weight:500; font-size:13px;
+      color:rgba(255,255,255,0.6); background:none; border:none; cursor:pointer; padding:4px;
+    }
+    .mode-badge { background:rgba(255,255,255,0.15); border-radius:99px; padding:4px 12px; }
+    .mode-badge-txt { font-family:'Poppins',sans-serif; font-weight:600; color:#fff; font-size:12px; }
+
+    .mult-badge {
+      border-radius:99px; padding:4px 12px;
+      background:linear-gradient(90deg,#FF8C00,#E64A00);
+      box-shadow:0 2px 8px rgba(255,140,0,0.65);
+      min-width:44px; text-align:center;
+    }
+    .mult-badge-txt { font-family:'Fredoka One',cursive; color:#fff; font-size:14px; }
+    .mult-spacer { width:44px; }
+
+    /* Header chips */
+    .header { display:flex; gap:8px; margin-bottom:10px; }
+    .h-chip {
+      flex:1; border-radius:14px; padding:9px 0; text-align:center;
+      box-shadow:0 4px 12px rgba(0,0,0,0.3);
+      border-top:1px solid rgba(255,255,255,0.25);
+    }
+    .h-label { font-family:'Poppins',sans-serif; font-weight:500; font-size:9px; color:rgba(255,255,255,0.65); letter-spacing:.8px; display:block; }
+    .h-val   { font-family:'Fredoka One',cursive; font-size:22px; color:#fff; text-shadow:0 2px 4px rgba(0,0,0,0.3); display:block; }
+
+    /* Timer */
+    .timer-wrap { margin-bottom:10px; }
+    .timer-track {
+      height:14px; background:rgba(0,0,0,0.25); border-radius:8px; overflow:hidden;
+      border:1px solid rgba(255,255,255,0.1);
+      transform-origin: left center;
+    }
+    .timer-fill { height:100%; border-radius:7px; transition:width .1s linear; }
+    .timer-fill.g { background:linear-gradient(90deg,#81C784,#4CAF50); }
+    .timer-fill.y { background:linear-gradient(90deg,#FFB74D,#FF8C00); }
+    .timer-fill.r { background:linear-gradient(90deg,#EF5350,#B71C1C); }
+
+    @keyframes timerFlash { 0%,100%{opacity:1} 50%{opacity:.12} }
+    @keyframes timerPulse { 0%,100%{transform:scaleX(1)} 50%{transform:scaleX(1.06)} }
+    .timer-track.urgent { animation: timerFlash .4s infinite, timerPulse .36s infinite; }
+
+    /* Question card */
+    .q-card-wrap {
+      border-radius:24px; box-shadow:0 10px 28px rgba(0,0,0,0.42); margin-bottom:8px;
+      border-top:2px solid rgba(255,255,255,0.2);
+    }
+    .q-card-inner { background:linear-gradient(175deg,#2D8BE6,#1F4BA5); border-radius:24px; padding:18px; overflow:hidden; }
+    .q-card-label {
+      display:block; text-align:center; font-family:'Poppins',sans-serif; font-weight:600;
+      font-size:10px; color:rgba(255,255,255,0.7); letter-spacing:1.5px; margin-bottom:14px;
+    }
+    .q-row { display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+
+    .q-box {
+      min-width:62px; padding:0 10px; height:64px; border-radius:16px;
+      display:flex; justify-content:center; align-items:center;
+    }
+    .q-box.unknown { background:#9C27B0; box-shadow:0 6px 14px rgba(156,39,176,.45); }
+    .q-box.known   { background:#4CAF50; box-shadow:0 6px 14px rgba(76,175,80,.45); }
+    .q-box-txt { font-family:'Fredoka One',cursive; font-size:26px; color:#fff; text-shadow:2px 3px 4px rgba(0,0,0,.4); }
+    .q-op { font-family:'Fredoka One',cursive; font-size:30px; color:rgba(255,255,255,.85); }
+
+    .q-result { border-radius:16px; overflow:hidden; }
+    .q-result-inner { height:68px; display:flex; justify-content:center; align-items:center; border-top:2px solid rgba(255,255,255,.3); }
+    .q-result-inner.unk { background:linear-gradient(175deg,#CE93D8,#9C27B0,#6A1B9A); }
+    .q-result-inner.kno { background:linear-gradient(175deg,#FFE44D,#FFD60A,#E6B800); }
+    .q-result-txt { font-family:'Fredoka One',cursive; font-size:42px; }
+    .q-result-inner.unk .q-result-txt { color:#fff; }
+    .q-result-inner.kno .q-result-txt { color:#1A1A1A; text-shadow:0 0 22px rgba(255,214,10,.8); }
+
+    @keyframes cardEnter { from{opacity:0;transform:scale(.9)} to{opacity:1;transform:scale(1)} }
+    @keyframes cardShake {
+      0%,100%{transform:translateX(0)}
+      20%{transform:translateX(9px)} 40%{transform:translateX(-9px)}
+      60%{transform:translateX(6px)} 80%{transform:translateX(-6px)}
+    }
+    .q-card-wrap.enter  { animation:cardEnter .28s cubic-bezier(.34,1.56,.64,1); }
+    .q-card-wrap.shaking { animation:cardShake .5s ease-in-out infinite; }
+
+    /* Feedback */
+    .feedback { font-family:'Fredoka One',cursive; text-align:center; font-size:22px; min-height:30px; margin-bottom:6px; }
+    .feedback.ok  { color:#FFE033; text-shadow:0 2px 8px rgba(255,214,10,.6); }
+    .feedback.err { color:#FF6B6B; text-shadow:0 2px 6px rgba(255,0,0,.4); }
+
+    /* Answer buttons */
+    .answers-wrap { flex:1; display:flex; flex-direction:column; gap:10px; justify-content:center; }
+    .answer-btn {
+      border-radius:20px; overflow:hidden;
+      box-shadow:0 8px 22px rgba(0,0,0,.32);
+      cursor:pointer; border:none; padding:0; background:none; height:80px;
+      transition:transform .1s;
+    }
+    .answer-btn:active:not(:disabled) { transform:scale(.95); }
+    .answer-btn:disabled { cursor:default; }
+    .answer-btn-inner {
+      height:80px; display:flex; justify-content:center; align-items:center;
+      border-top:2px solid rgba(255,255,255,.35);
+    }
+    .answer-btn-txt { font-family:'Fredoka One',cursive; font-size:32px; text-shadow:2px 4px 4px rgba(0,0,0,.4); }
+
+    @keyframes btnBounce { 0%{transform:scale(1)} 40%{transform:scale(1.12)} 100%{transform:scale(1)} }
+    @keyframes btnShake {
+      0%,100%{transform:translateX(0)}
+      20%{transform:translateX(13px)} 40%{transform:translateX(-13px)}
+      60%{transform:translateX(9px)}  80%{transform:translateX(-9px)}
+    }
+    .answer-btn.ok-flash  { animation:btnBounce .38s ease; }
+    .answer-btn.err-flash { animation:btnShake  .28s ease; }
+
+    .hint { text-align:center; font-family:'Poppins',sans-serif; font-weight:500; font-size:11px; color:rgba(255,255,255,.28); margin-top:4px; }
+
+    /* ═══════════════════════════════════════════
+       GAME OVER
+    ═══════════════════════════════════════════ */
+    .go-screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 24px; }
+    .go-emoji  { font-size:52px; margin-bottom:8px; }
+    .go-title  { font-family:'Fredoka One',cursive; font-size:32px; color:#fff; margin-bottom:20px; text-shadow:0 3px 6px rgba(0,0,0,.3); }
+
+    .go-box {
+      background:linear-gradient(175deg,#1565C0,#0D47A1); border-radius:24px;
+      padding:24px; text-align:center;
+      box-shadow:0 10px 30px rgba(0,0,0,.42);
+      border-top:2px solid rgba(255,255,255,.2);
+      width:100%; margin-bottom:20px;
+    }
+    .go-score-label { font-family:'Poppins',sans-serif; font-weight:600; font-size:12px; color:rgba(255,255,255,.6); letter-spacing:2px; margin-bottom:4px; display:block; }
+    .go-score-val   { font-family:'Fredoka One',cursive; font-size:70px; color:#FFE033; letter-spacing:-2px; text-shadow:0 4px 14px rgba(255,214,10,.55); display:block; margin-bottom:16px; }
+    .go-stats-row   { display:flex; align-items:center; justify-content:space-around; }
+    .go-stat { text-align:center; flex:1; }
+    .go-stat-val { font-family:'Fredoka One',cursive; font-size:26px; color:#fff; display:block; }
+    .go-stat-lbl { font-family:'Poppins',sans-serif; font-weight:500; font-size:11px; color:rgba(255,255,255,.6); }
+    .go-div  { width:1px; height:36px; background:rgba(255,255,255,.2); }
+
+    .go-buttons { display:flex; gap:12px; width:100%; }
+    .go-btn {
+      flex:1; height:60px; border-radius:20px; overflow:hidden; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.3); transition:transform .1s;
+    }
+    .go-btn:active { transform:scale(.96); }
+    .go-btn-inner { height:60px; display:flex; justify-content:center; align-items:center; border-top:2px solid rgba(255,255,255,.3); }
+    .go-btn-txt { font-family:'Fredoka One',cursive; font-size:20px; text-shadow:0 2px 4px rgba(0,0,0,.3); }
+    .btn-repeat .go-btn-inner { background:linear-gradient(175deg,#FFE44D,#FFD60A,#CC9900); }
+    .btn-repeat .go-btn-txt   { color:#1A2340; }
+    .btn-menu   .go-btn-inner { background:linear-gradient(175deg,#1565C0,#0D47A1); }
+    .btn-menu   .go-btn-txt   { color:#fff; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Background + particles -->
+  <div class="bg" id="bg"></div>
+
+  <!-- Screen flash overlay -->
+  <div id="screen-flash"></div>
+
+  <!-- ── MENU ─────────────────────────────────── -->
+  <div id="screen-menu" class="screen">
+    <div class="safe">
+      <div class="menu-inner">
+        <div class="menu-hero">
+          <div class="menu-hero-inner">
+            <div class="menu-q">? + A = B</div>
+            <div class="menu-title">MATH RUSH</div>
+          </div>
+        </div>
+        <div class="menu-sub">Elige tu modo de juego</div>
+        <div class="mode-grid" id="mode-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GAME ─────────────────────────────────── -->
+  <div id="screen-game" class="screen hidden">
+    <div class="safe">
+      <div class="game-container">
+        <div class="top-bar">
+          <button class="back-btn" id="back-btn">← Menú</button>
+          <div class="mode-badge"><span class="mode-badge-txt" id="mode-badge-txt"></span></div>
+          <div id="mult-area"><div class="mult-spacer"></div></div>
+        </div>
+        <div class="header" id="header-stats"></div>
+        <div class="timer-wrap">
+          <div class="timer-track" id="timer-track">
+            <div class="timer-fill g" id="timer-fill" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="q-card-wrap" id="q-card-wrap">
+          <div class="q-card-inner">
+            <span class="q-card-label">COMPLETA LA OPERACIÓN</span>
+            <div class="q-row" id="q-row"></div>
+            <div class="q-result" id="q-result"></div>
+          </div>
+        </div>
+        <div class="feedback" id="feedback"></div>
+        <div class="answers-wrap" id="answers-wrap"></div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GAME OVER ──────────────────────────── -->
+  <div id="screen-gameover" class="screen hidden">
+    <div class="safe">
+      <div class="go-screen">
+        <div class="go-emoji">🏆</div>
+        <div class="go-title">¡Juego terminado!</div>
+        <div class="go-box">
+          <span class="go-score-label">PUNTAJE FINAL</span>
+          <span class="go-score-val" id="go-score">0</span>
+          <div class="go-stats-row">
+            <div class="go-stat"><span class="go-stat-val" id="go-level">1</span><span class="go-stat-lbl">Nivel</span></div>
+            <div class="go-div"></div>
+            <div class="go-stat"><span class="go-stat-val" id="go-correct">0</span><span class="go-stat-lbl">Correctas</span></div>
+            <div class="go-div"></div>
+            <div class="go-stat"><span class="go-stat-val" id="go-streak">0</span><span class="go-stat-lbl">Racha</span></div>
+          </div>
+        </div>
+        <div class="go-buttons">
+          <button class="go-btn btn-repeat" id="go-repeat"><div class="go-btn-inner"><span class="go-btn-txt">Repetir</span></div></button>
+          <button class="go-btn btn-menu"   id="go-menu">  <div class="go-btn-inner"><span class="go-btn-txt">Menú</span></div></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────
+const MODES = {
+  classic:  { label:'CLÁSICO',  icon:'⭐', desc:'Progresión normal',  grad:['#1565C0','#0D47A1'] },
+  rush:     { label:'RUSH',     icon:'⚡', desc:'Tiempo agresivo',    grad:['#E64A00','#BF360C'] },
+  hardcore: { label:'HARDCORE', icon:'💀', desc:'Números grandes',    grad:['#6A1B9A','#4A148C'] },
+  zen:      { label:'ZEN',      icon:'🧘', desc:'Sin presión',        grad:['#1B5E20','#2E7D32'] },
+};
+
+const BTN_CFG = [
+  { grad:['#FFE44D','#FFD60A','#CC9900'], text:'#1A2340' },
+  { grad:['#81C784','#4CAF50','#2E7D32'], text:'#fff'    },
+  { grad:['#FFB74D','#FF8C00','#CC5500'], text:'#fff'    },
+];
+
+const MULTIPLIERS = [
+  { min:10, x:5 }, { min:5, x:3 }, { min:3, x:2 }, { min:0, x:1 },
+];
+
+// ─── STATE ───────────────────────────────────────────────────────
+let gameMode     = 'classic';
+let score        = 0;
+let streak       = 0;
+let level        = 1;
+let correctCount = 0;
+let locked       = false;
+let answerValue  = 0;
+let timeLeft     = 0;
+let totalTime    = 10000;
+let timerInterval = null;
+let isUrgent     = false;
+let flashIsOk    = true;
+let currentOpts  = [0,0,0];
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+const getMult = s => (MULTIPLIERS.find(m => s >= m.min) || { x:1 }).x;
+const rand    = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+
+function getTimeLimit(mode, lvl) {
+  if (mode==='zen')      return 0;
+  if (mode==='rush')     return Math.max(2000, 4500 - lvl*200);
+  if (mode==='hardcore') return Math.max(3000, 7000 - lvl*350);
+  return Math.max(4000, 10000 - lvl*500);
+}
+
+function genQuestion(lvl, mode) {
+  const hard   = mode==='hardcore';
+  const target = hard ? rand(200,5000)
+    : lvl<=2 ? rand(20,100) : lvl<=4 ? rand(50,300) : rand(100,1000);
+  const pool = lvl<=1 ? ['qA','Aq'] : lvl<=3 ? ['qA','Aq','bA'] : ['qA','Aq','bA','ABq','qAC'];
+  const type = pool[Math.floor(Math.random()*pool.length)];
+  try {
+    switch (type) {
+      case 'qA': { const a=rand(1,target-1); return { answer:target-a, left:[{k:'unknown'},{k:'op',v:'+'},{k:'num',v:a}], right:{isUnknown:false,value:target} }; }
+      case 'Aq': { const a=rand(1,target-1); return { answer:target-a, left:[{k:'num',v:a},{k:'op',v:'+'},{k:'unknown'}], right:{isUnknown:false,value:target} }; }
+      case 'bA': { const a=rand(1,target-1); return { answer:target-a, left:[{k:'num',v:target},{k:'op',v:'−'},{k:'num',v:a}], right:{isUnknown:true} }; }
+      case 'ABq': {
+        const a=rand(1,Math.floor(target/3)), b=rand(1,Math.floor((target-a)/2)), q=target-a-b;
+        if(q<=0) return genQuestion(lvl,mode);
+        return { answer:q, left:[{k:'num',v:a},{k:'op',v:'+'},{k:'num',v:b},{k:'op',v:'+'},{k:'unknown'}], right:{isUnknown:false,value:target} };
+      }
+      case 'qAC': {
+        const a=rand(1,Math.floor(target/3)), c=rand(1,Math.floor((target-a)/2)), q=target-a-c;
+        if(q<=0) return genQuestion(lvl,mode);
+        return { answer:q, left:[{k:'unknown'},{k:'op',v:'+'},{k:'num',v:a},{k:'op',v:'+'},{k:'num',v:c}], right:{isUnknown:false,value:target} };
+      }
+      default: return genQuestion(lvl,mode);
+    }
+  } catch(e) { return genQuestion(lvl,mode); }
+}
+
+function genOptions(answer, lvl) {
+  const set = new Set(); const maxD = lvl<=2?15:lvl<=5?50:150; let t=0;
+  while (set.size<2 && t++<200) {
+    const d = rand(1,maxD)*(Math.random()<.5?1:-1);
+    const w = answer+d;
+    if(w!==answer && w>=0) set.add(w);
+  }
+  const wr=[...set], pos=Math.floor(Math.random()*3), opts=[]; let wi=0;
+  for(let i=0;i<3;i++) opts.push(i===pos ? answer : wr[wi++]);
+  return opts;
+}
+
+// ─── PARTICLES ───────────────────────────────────────────────────
+function initParticles() {
+  const bg = document.getElementById('bg');
+  for (let i=0; i<18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const w = Math.random()*4+2;
+    p.style.cssText = `width:${w}px;height:${w}px;opacity:${(Math.random()*.5+.08).toFixed(2)};top:${Math.random()*900}px;left:${Math.random()*420}px;`;
+    bg.appendChild(p);
+  }
+}
+
+// ─── SCREEN ──────────────────────────────────────────────────────
+function showScreen(name) {
+  ['menu','game','gameover'].forEach(s =>
+    document.getElementById(`screen-${s}`).classList.toggle('hidden', s!==name)
+  );
+}
+
+// ─── FLASH ───────────────────────────────────────────────────────
+function triggerFlash(ok) {
+  const el = document.getElementById('screen-flash');
+  el.style.background = ok ? '#00FF88' : '#FF3333';
+  el.style.transition = 'opacity 0s';
+  el.style.opacity = '0.28';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.style.transition = 'opacity 0.5s';
+    el.style.opacity = '0';
+  }));
+}
+
+// ─── HAPTICS ─────────────────────────────────────────────────────
+const vibe = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+const hapticOk  = () => vibe([50]);
+const hapticErr = () => vibe([100,30,100]);
+const hapticBig = () => vibe([200]);
+
+// ─── URGENCY ─────────────────────────────────────────────────────
+function startUrgency() {
+  if (isUrgent) return;
+  isUrgent = true;
+  document.getElementById('q-card-wrap').classList.add('shaking');
+  document.getElementById('timer-track').classList.add('urgent');
+  hapticBig();
+}
+function stopUrgency() {
+  isUrgent = false;
+  const c = document.getElementById('q-card-wrap');
+  const t = document.getElementById('timer-track');
+  if (c) c.classList.remove('shaking');
+  if (t) t.classList.remove('urgent');
+}
+
+// ─── HEADER ──────────────────────────────────────────────────────
+function updateHeader() {
+  const mult = getMult(streak);
+  const chips = [
+    { lbl:'PUNTOS', val:score, bg:'linear-gradient(175deg,#1565C0,#0D47A1)' },
+    { lbl:'NIVEL',  val:level, bg:'linear-gradient(175deg,#7B1FA2,#4A148C)' },
+    { lbl: mult>1?`🔥 ×${mult}`:'🔥 RACHA', val:streak,
+      bg: mult>=3 ? 'linear-gradient(175deg,#FF8C00,#E64A00)' : 'linear-gradient(175deg,#1565C0,#0D47A1)' },
+  ];
+  document.getElementById('header-stats').innerHTML = chips.map(c => `
+    <div class="h-chip" style="background:${c.bg}">
+      <span class="h-label">${c.lbl}</span>
+      <span class="h-val">${c.val}</span>
+    </div>`).join('');
+}
+
+function updateMultBadge() {
+  const mult = getMult(streak);
+  document.getElementById('mult-area').innerHTML = mult>1
+    ? `<div class="mult-badge"><span class="mult-badge-txt">×${mult}</span></div>`
+    : `<div class="mult-spacer"></div>`;
+}
+
+// ─── TIMER ───────────────────────────────────────────────────────
+function updateTimer(pct) {
+  const fill = document.getElementById('timer-fill');
+  fill.style.width = `${Math.max(0,pct*100)}%`;
+  fill.className = 'timer-fill ' + (pct>.5?'g':pct>.25?'y':'r');
+}
+
+// ─── QUESTION ────────────────────────────────────────────────────
+function renderQuestion(q) {
+  document.getElementById('q-row').innerHTML =
+    q.left.map(p => {
+      if (p.k==='op') return `<span class="q-op">${p.v}</span>`;
+      const isQ = p.k==='unknown';
+      return `<div class="q-box ${isQ?'unknown':'known'}"><span class="q-box-txt">${isQ?'?':p.v}</span></div>`;
+    }).join('') + `<span class="q-op">=</span>`;
+
+  document.getElementById('q-result').innerHTML = q.right.isUnknown
+    ? `<div class="q-result-inner unk"><span class="q-result-txt">?</span></div>`
+    : `<div class="q-result-inner kno"><span class="q-result-txt">${q.right.value}</span></div>`;
+
+  // Entrance animation
+  const card = document.getElementById('q-card-wrap');
+  card.classList.remove('enter');
+  void card.offsetWidth;
+  card.classList.add('enter');
+}
+
+// ─── ANSWER BUTTONS ──────────────────────────────────────────────
+function renderAnswers(opts) {
+  currentOpts = opts;
+  document.getElementById('answers-wrap').innerHTML = opts.map((opt,i) => {
+    const c = BTN_CFG[i];
+    return `
+      <button class="answer-btn" id="abtn-${i}" onclick="processAnswer(${opt},${i})">
+        <div class="answer-btn-inner" id="abtn-inner-${i}"
+             style="background:linear-gradient(175deg,${c.grad.join(',')})">
+          <span class="answer-btn-txt" style="color:${c.text}">${opt}</span>
+        </div>
+      </button>`;
+  }).join('');
+}
+
+function flashButton(idx, type) {
+  const btn   = document.getElementById(`abtn-${idx}`);
+  const inner = document.getElementById(`abtn-inner-${idx}`);
+  if (!btn || !inner) return;
+  inner.style.background = type==='ok'
+    ? 'linear-gradient(175deg,#A5D6A7,#4CAF50,#2E7D32)'
+    : 'linear-gradient(175deg,#EF9A9A,#F44336,#C62828)';
+  btn.classList.add(type==='ok' ? 'ok-flash' : 'err-flash');
+  setTimeout(() => btn.classList.remove('ok-flash','err-flash'), 400);
+}
+
+function lockBtns(lock) {
+  locked = lock;
+  document.querySelectorAll('.answer-btn').forEach(b => b.disabled = lock);
+}
+
+// ─── NEXT QUESTION ───────────────────────────────────────────────
+function nextQ(mode, lvl) {
+  stopUrgency();
+  clearInterval(timerInterval);
+
+  const q = genQuestion(lvl, mode);
+  answerValue = q.answer;
+  const opts  = genOptions(q.answer, lvl);
+
+  renderQuestion(q);
+  renderAnswers(opts);
+  lockBtns(false);
+
+  const fb = document.getElementById('feedback');
+  fb.textContent = '';
+  fb.className   = 'feedback';
+
+  if (mode==='zen') { updateTimer(1); return; }
+
+  const total = getTimeLimit(mode, lvl);
+  totalTime = total; timeLeft = total;
+  updateTimer(1);
+
+  let urgent = false;
+  timerInterval = setInterval(() => {
+    timeLeft -= 100;
+    const pct = Math.max(0, timeLeft/totalTime);
+    updateTimer(pct);
+
+    if (pct<.3 && !urgent && !locked) { urgent=true; startUrgency(); }
+
+    if (timeLeft<=0) {
+      clearInterval(timerInterval);
+      stopUrgency();
+      if (!locked) {
+        lockBtns(true);
+        streak = 0;
+        updateHeader(); updateMultBadge();
+        const fb2 = document.getElementById('feedback');
+        fb2.textContent = `era ${answerValue}`;
+        fb2.className   = 'feedback err';
+        triggerFlash(false);
+        hapticErr();
+        setTimeout(() => nextQ(mode, level), 1200);
+      }
+    }
+  }, 100);
+}
+
+// ─── START GAME ──────────────────────────────────────────────────
+function startGame(mode) {
+  clearInterval(timerInterval);
+  stopUrgency();
+  score=0; streak=0; level=1; correctCount=0;
+  gameMode = mode;
+
+  const m = MODES[mode];
+  document.getElementById('mode-badge-txt').textContent = `${m.icon} ${m.label}`;
+  document.getElementById('hint').textContent = mode==='zen'
+    ? '🧘 Sin presión — practica a tu ritmo'
+    : 'Toca la respuesta correcta';
+
+  updateHeader();
+  updateMultBadge();
+  showScreen('game');
+  nextQ(mode, 1);
+}
+
+// ─── PROCESS ANSWER ──────────────────────────────────────────────
+function processAnswer(val, idx) {
+  if (locked) return;
+  lockBtns(true);
+  clearInterval(timerInterval);
+  stopUrgency();
+
+  const fb = document.getElementById('feedback');
+
+  if (val===answerValue) {
+    const mult  = getMult(streak);
+    const tBonus = totalTime>0 ? Math.floor(timeLeft/300) : 5;
+    const bonus  = (10+tBonus)*mult;
+    score  += bonus;
+    streak += 1;
+    correctCount += 1;
+    if (correctCount%5===0) level+=1;
+    const nm = getMult(streak);
+    fb.textContent = nm>mult ? `×${nm} COMBO! +${bonus}` : `+${bonus}`;
+    fb.className   = 'feedback ok';
+    flashButton(idx,'ok');
+    triggerFlash(true);
+    hapticOk();
+    updateHeader();
+    updateMultBadge();
+    setTimeout(() => nextQ(gameMode, level), 900);
+  } else {
+    streak = 0;
+    fb.textContent = `era ${answerValue}`;
+    fb.className   = 'feedback err';
+    flashButton(idx,'err');
+    triggerFlash(false);
+    hapticErr();
+    updateHeader();
+    updateMultBadge();
+    if (gameMode==='zen') {
+      setTimeout(() => {
+        lockBtns(false);
+        fb.textContent = '';
+        fb.className   = 'feedback';
+        // restore button colors
+        currentOpts.forEach((_,i) => {
+          const inner = document.getElementById(`abtn-inner-${i}`);
+          if (inner) inner.style.background = `linear-gradient(175deg,${BTN_CFG[i].grad.join(',')})`;
+        });
+      }, 1200);
+    } else {
+      setTimeout(() => nextQ(gameMode, level), 1200);
+    }
+  }
+}
+
+// ─── MENU ────────────────────────────────────────────────────────
+function renderMenu() {
+  document.getElementById('mode-grid').innerHTML =
+    Object.entries(MODES).map(([key,m]) => `
+      <button class="mode-card" onclick="startGame('${key}')">
+        <div class="mode-card-inner" style="background:linear-gradient(175deg,${m.grad[0]},${m.grad[1]})">
+          <span class="mode-icon">${m.icon}</span>
+          <span class="mode-label">${m.label}</span>
+          <span class="mode-desc">${m.desc}</span>
+        </div>
+      </button>`).join('');
+}
+
+// ─── EVENTS ──────────────────────────────────────────────────────
+document.getElementById('back-btn').addEventListener('click', () => {
+  clearInterval(timerInterval); stopUrgency(); showScreen('menu');
+});
+document.getElementById('go-repeat').addEventListener('click', () => startGame(gameMode));
+document.getElementById('go-menu').addEventListener('click',   () => showScreen('menu'));
+
+// ─── INIT ────────────────────────────────────────────────────────
+initParticles();
+renderMenu();
+showScreen('menu');
+</script>
+</body>
+</html>
